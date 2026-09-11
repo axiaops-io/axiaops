@@ -340,10 +340,9 @@ rm -f` stragglers if it doesn't clear them.
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), no `v` prefix
 (`0.3.0`, not `v0.3.0` — CI consumes the bare tag verbatim as `APP_VERSION`).
 Pre-release suffixes: `-alpha.N` (internal/dogfood cuts, schema/API may change
-without notice), `-beta.N` (design-partner cuts, breaking changes called out in the
+without notice), `-beta.N` (early-adopter cuts, breaking changes called out in the
 CHANGELOG), `-rc.N` (no new features, only fixes), no suffix = a stable cut promised
-to customers. **`1.0.0` is reserved** for GA / first paying customer — don't burn it
-on a routine bump.
+to users. **`1.0.0` is reserved** for GA — don't burn it on a routine bump.
 
 **Pre-1.0** (current): while `MAJOR` is `0`, semver §4 gives latitude, used with
 discipline — `0.Y.0` for substantive feature work or non-strictly-additive

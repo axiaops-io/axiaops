@@ -145,7 +145,7 @@ API-only rules (no CloudWatch — state derived directly from AWS Describe APIs)
 
 ## Security
 
-- **Customer AWS access:** cross-account `sts:AssumeRole` with a per-account `ExternalId` (confused-deputy mitigation). No long-lived customer credentials cross the trust boundary. Onboarding is role ARN + ExternalId, optionally via a one-click CloudFormation Quick-Create URL. Customer-facing flow: `docs/OPERATIONS.md` § 1. Legacy access-key onboarding still works for pre-role customers; new sales should be role-based.
+- **Connected AWS account access:** cross-account `sts:AssumeRole` with a per-account `ExternalId` (confused-deputy mitigation). No long-lived credentials cross the trust boundary. Onboarding is role ARN + ExternalId, optionally via a one-click CloudFormation Quick-Create URL. Onboarding flow: `docs/OPERATIONS.md` § 1. Legacy access-key onboarding still works for pre-role accounts; new connections should be role-based.
 - AES-256-GCM (`ENCRYPTION_KEY` env var, 32-byte hex) encrypts at-rest secrets — currently: legacy AWS access-key secrets (`accounts.secret_encrypted`) and SSO ID tokens (`sessions.id_token_encrypted`). Role-based accounts store `role_arn` + `external_id` unencrypted (they are not secrets).
 - Native cookie sessions (argon2id password hashes) + OIDC SSO (per-connection JWKS, RS256 ID-token validation)
 - RLS enforces organization isolation at the DB level — never query without `app.organization_id` set
