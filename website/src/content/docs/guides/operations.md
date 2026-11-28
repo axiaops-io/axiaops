@@ -61,10 +61,11 @@ Each account reads cost data from one of two sources, chosen on the Connect
 screen (and changeable later in the account's settings):
 
 - **CUR (Athena) — default.** A CUR 2.0 / AWS Data Exports report delivered to
-  an S3 bucket in your account and queried through Athena. Full billing
-  history, and RI/Savings Plan costs are amortized.
-- **Cost Explorer.** Works immediately with nothing to provision, but resource-level
-  cost is limited to the last 14 days.
+  an S3 bucket in your account and queried through Athena. Gives real
+  per-resource billed cost, and RI/Savings Plan costs are amortized.
+- **Cost Explorer.** Works immediately with nothing to provision, but only
+  service + region cost — no per-resource cost, so each zombie's dollar figure is
+  an estimate from AWS list prices rather than your billed amount.
 
 For CUR, click **Download CloudFormation Template** on the Connect screen, then in
 the **AWS CloudFormation console (us-east-1)** choose **Upload a template file**.

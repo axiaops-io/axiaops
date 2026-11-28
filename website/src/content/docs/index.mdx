@@ -62,9 +62,9 @@ much waste is sitting in your AWS bill right now.
 	</Card>
 	<Card title="Real cost, not estimates" icon="database">
 		Costs come from your own AWS billing data — either a CUR 2.0 / Data
-		Exports report queried via Athena (the default; full history, no
-		resource-level lookback limit) or AWS Cost Explorer's
-		`GetCostAndUsage` APIs. RI/Savings Plan commitments are amortized,
+		Exports report queried via Athena (the default; real per-resource
+		billed cost) or AWS Cost Explorer's `GetCostAndUsage` API
+		(service-level, with list-price estimates per resource). RI/Savings Plan commitments are amortized,
 		not shown as one lump sum.
 	</Card>
 	<Card title="Self-hostable" icon="open-book">
