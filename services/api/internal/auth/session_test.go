@@ -460,8 +460,14 @@ func (f *fakeStore) RevokeOtherUserSessions(_ context.Context, userID, keepSessi
 func (f *fakeStore) UpdateUserName(context.Context, string, string) (string, error) {
 	panic("not used by tests in this package")
 }
-func (f *fakeStore) LookupMembership(context.Context, string, string) (string, string, string, error) {
-	panic("not used by tests in this package")
+func (f *fakeStore) LookupMembership(_ context.Context, _, userID string) (string, string, string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u, ok := f.usersByID[userID]
+	if !ok {
+		return "", "", "", nil
+	}
+	return "owner", u.Email, u.Name, nil
 }
 func (f *fakeStore) CreatePasswordReset(_ context.Context, id, userID, organizationID, tokenHash, issuedBy string, expiresAt time.Time) error {
 	f.mu.Lock()

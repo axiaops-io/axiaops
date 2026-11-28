@@ -188,8 +188,8 @@ reprint. Recovery: delete the `bootstrap_state` row to re-mint.
 (`POST /v1/auth/change-email`, `POST /v1/auth/change-password`). Both require the
 current password — a stolen session cookie alone cannot change the login identifier
 or password — and both revoke every *other* session of the user while keeping the
-current one. Password changes run the same length + breach-corpus screening as a
-reset (§ 4). Both calls share the login rate-limit budget (429 + `Retry-After`) and
+current one. Password changes run the length + breach-corpus screening (§ 4) plus the
+identity check that rejects passwords containing your own email or name. Both calls use the login rate limiter (shared per-IP counter plus a per-user key; 429 + `Retry-After`) and
 write an audit event (`user_password_changed`, `user_email_changed` with
 `{old_email, new_email}`).
 

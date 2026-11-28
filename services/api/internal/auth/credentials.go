@@ -130,7 +130,17 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 			"new password must differ from the current password")
 		return
 	}
-	if err := CheckPolicy(req.NewPassword); err != nil {
+	// Identity-aware screen (rejects passwords containing the user's own email
+	// or display name), as on bootstrap and invite redemption. The lookup is
+	// best-effort: on failure fall back to the length + breach checks rather
+	// than blocking the change.
+	var identity PolicyContext
+	if _, email, name, err := h.store.LookupMembership(r.Context(), sess.OrganizationID, sess.UserID); err != nil {
+		slog.Warn("auth: change password identity lookup failed", "err", err, "user_id", sess.UserID)
+	} else {
+		identity = PolicyContext{Email: email, Name: name}
+	}
+	if err := CheckPolicyWithIdentity(req.NewPassword, identity); err != nil {
 		writeAuthError(w, http.StatusBadRequest, "weak_password", err.Error())
 		return
 	}

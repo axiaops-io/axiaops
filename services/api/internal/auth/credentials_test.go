@@ -73,6 +73,8 @@ func TestChangePassword_Rejections(t *testing.T) {
 		{"missing new", map[string]string{"current_password": credTestPassword}, 400, "bad_request"},
 		{"same password", map[string]string{"current_password": credTestPassword, "new_password": credTestPassword}, 400, "same_password"},
 		{"weak password", map[string]string{"current_password": credTestPassword, "new_password": "short"}, 400, "weak_password"},
+		{"contains own email", map[string]string{"current_password": credTestPassword, "new_password": "xx-alice@example.com-2026"}, 400, "weak_password"},
+		{"contains own email local-part", map[string]string{"current_password": credTestPassword, "new_password": "My-Alice-passphrase-2026"}, 400, "weak_password"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
