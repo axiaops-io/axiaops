@@ -1283,6 +1283,18 @@ func (m *MockStore) UpdateUserPassword(context.Context, string, string) error {
 	return errors.New("MockStore.UpdateUserPassword not implemented")
 }
 
+func (m *MockStore) GetUserPasswordHash(context.Context, string) (string, error) {
+	return "", errors.New("MockStore.GetUserPasswordHash not implemented")
+}
+
+func (m *MockStore) UpdateUserEmail(context.Context, string, string) (string, error) {
+	return "", errors.New("MockStore.UpdateUserEmail not implemented")
+}
+
+func (m *MockStore) RevokeOtherUserSessions(context.Context, string, string) ([]string, error) {
+	return nil, nil
+}
+
 func (m *MockStore) UpdateUserName(_ context.Context, userID, newName string) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

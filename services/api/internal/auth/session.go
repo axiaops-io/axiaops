@@ -45,6 +45,8 @@ const (
 	RevokeReasonCapExceeded       RevokeReason = "cap_exceeded"
 	RevokeReasonEnforcementChange RevokeReason = "enforcement_change"
 	RevokeReasonOrgSwitch         RevokeReason = "org_switch"
+	RevokeReasonPasswordChange    RevokeReason = "password_change"
+	RevokeReasonEmailChange       RevokeReason = "email_change"
 )
 
 // Config tunes the session manager. The composition root in cmd/main.go
@@ -353,6 +355,29 @@ func (m *Manager) RevokeUserSessions(ctx context.Context, userID string, reason 
 	hashes, err := m.store.RevokeUserSessions(ctx, userID)
 	if err != nil {
 		return 0, fmt.Errorf("auth: revoke user sessions: %w", err)
+	}
+	if m.cache != nil && len(hashes) > 0 {
+		m.cache.DeleteMany(ctx, hashes)
+	}
+	if len(hashes) > 0 {
+		observability.Global.AuthSessionRevocationsTotal.
+			WithLabelValues(string(reason)).
+			Add(float64(len(hashes)))
+	}
+	return len(hashes), nil
+}
+
+// RevokeOtherUserSessions revokes every live session of userID except
+// keepSessionID (the caller's own) and evicts their cache entries. Used by
+// self-service change-password / change-email: the caller stays signed in,
+// every other device is signed out.
+func (m *Manager) RevokeOtherUserSessions(ctx context.Context, userID, keepSessionID string, reason RevokeReason) (int, error) {
+	if userID == "" {
+		return 0, errors.New("auth: revoke other user sessions: user_id required")
+	}
+	hashes, err := m.store.RevokeOtherUserSessions(ctx, userID, keepSessionID)
+	if err != nil {
+		return 0, fmt.Errorf("auth: revoke other user sessions: %w", err)
 	}
 	if m.cache != nil && len(hashes) > 0 {
 		m.cache.DeleteMany(ctx, hashes)

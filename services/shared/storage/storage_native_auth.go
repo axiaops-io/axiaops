@@ -79,6 +79,20 @@ type NativeAuthStore interface {
 	// caller composes both inside its own transaction.
 	UpdateUserPassword(ctx context.Context, userID, passwordHash string) error
 
+	// GetUserPasswordHash returns users.password_hash for userID ("" when the
+	// user has no native password, e.g. SSO-only). Used by self-service
+	// change-password / change-email to re-verify the caller's current
+	// password. Returns ErrUserNotFound when the row doesn't exist. Bypasses
+	// RLS like UpdateUserPassword — userID is the capability.
+	GetUserPasswordHash(ctx context.Context, userID string) (string, error)
+
+	// UpdateUserEmail sets users.email for userID and returns the previous
+	// value so the caller can audit {old_email, new_email}. The caller trims
+	// and validates the address. Returns ErrUserEmailExists when the new
+	// address collides (case-insensitive, via users.email_lower unique index)
+	// and ErrUserNotFound when the row doesn't exist.
+	UpdateUserEmail(ctx context.Context, userID, newEmail string) (oldEmail string, err error)
+
 	// UpdateUserName sets users.name on the row identified by userID and
 	// returns the previous value so the caller can audit {old_name, new_name}
 	// (issue #78 — self-service display-name editing via PATCH /v1/users/me).
@@ -183,6 +197,12 @@ type NativeAuthStore interface {
 	// enumerate cache keys to delete (architect C4: no scan/wildcard delete).
 	// Used by the password-reset redeem path and admin "log out everywhere".
 	RevokeUserSessions(ctx context.Context, userID string) ([]string, error)
+
+	// RevokeOtherUserSessions revokes every live session for userID except
+	// keepSessionID and returns the revoked token hashes for cache eviction.
+	// Used by self-service change-password / change-email so the caller stays
+	// logged in while every other device is signed out.
+	RevokeOtherUserSessions(ctx context.Context, userID, keepSessionID string) ([]string, error)
 
 	// ListUserSessionTokenHashes returns the token hashes of all live
 	// sessions for userID, ordered oldest-first by created_at. The ordering

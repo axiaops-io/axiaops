@@ -400,8 +400,62 @@ func (f *fakeStore) ListUserMemberships(_ context.Context, userID string) ([]mod
 func (f *fakeStore) CreateUserWithPassword(context.Context, model.User) (model.User, error) {
 	panic("not used by tests in this package")
 }
-func (f *fakeStore) UpdateUserPassword(context.Context, string, string) error {
-	panic("not used by tests in this package")
+func (f *fakeStore) UpdateUserPassword(_ context.Context, userID, hash string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u, ok := f.usersByID[userID]
+	if !ok {
+		return storage.ErrUserNotFound
+	}
+	u.PasswordHash = hash
+	f.usersByID[userID] = u
+	f.usersByEmail[strings.ToLower(u.Email)] = u
+	return nil
+}
+
+func (f *fakeStore) GetUserPasswordHash(_ context.Context, userID string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u, ok := f.usersByID[userID]
+	if !ok {
+		return "", storage.ErrUserNotFound
+	}
+	return u.PasswordHash, nil
+}
+
+func (f *fakeStore) UpdateUserEmail(_ context.Context, userID, newEmail string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u, ok := f.usersByID[userID]
+	if !ok {
+		return "", storage.ErrUserNotFound
+	}
+	if existing, taken := f.usersByEmail[strings.ToLower(newEmail)]; taken && existing.ID != userID {
+		return "", storage.ErrUserEmailExists
+	}
+	old := u.Email
+	delete(f.usersByEmail, strings.ToLower(old))
+	u.Email = newEmail
+	f.usersByID[userID] = u
+	f.usersByEmail[strings.ToLower(newEmail)] = u
+	return old, nil
+}
+
+func (f *fakeStore) RevokeOtherUserSessions(_ context.Context, userID, keepSessionID string) ([]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	now := f.now()
+	hashes := []string{}
+	for h, s := range f.sessions {
+		if s.UserID == userID && s.ID != keepSessionID && s.RevokedAt == nil && s.ExpiresAt.After(now) {
+			hashes = append(hashes, h)
+			t := now
+			s.RevokedAt = &t
+			f.sessions[h] = s
+		}
+	}
+	sort.Strings(hashes)
+	return hashes, nil
 }
 func (f *fakeStore) UpdateUserName(context.Context, string, string) (string, error) {
 	panic("not used by tests in this package")

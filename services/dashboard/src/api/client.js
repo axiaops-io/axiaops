@@ -495,6 +495,24 @@ export async function patchMe({ name }) {
   return request('/v1/users/me', { method: 'PATCH', body: { name } });
 }
 
+// changePassword / changeEmail are the self-service credential endpoints
+// (issue #107). Both re-verify the caller's current password server-side and
+// sign out every OTHER session on success (the current one stays valid).
+// Errors carry the server's JSON body in err.body — use credentialErrorMessage.
+export async function changePassword({ currentPassword, newPassword }) {
+  return request('/v1/auth/change-password', {
+    method: 'POST',
+    body: { current_password: currentPassword, new_password: newPassword },
+  });
+}
+
+export async function changeEmail({ currentPassword, email }) {
+  return request('/v1/auth/change-email', {
+    method: 'POST',
+    body: { current_password: currentPassword, email },
+  });
+}
+
 // ── Multi-org picker handoff ────────────────────────────────────────────────
 // Login → /select-org needs to ferry the user's email + password + orgs
 // list across the route boundary so the picker can re-POST to

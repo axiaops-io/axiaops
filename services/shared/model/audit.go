@@ -81,6 +81,7 @@ const (
 	// the org the user was operating in when they made the change.
 	AuditActionUserNameChanged           = "user_name_changed"
 	AuditActionUserPasswordChanged       = "user_password_changed"
+	AuditActionUserEmailChanged          = "user_email_changed" // metadata {old_email, new_email}
 	AuditActionUserPasswordResetIssued   = "user_password_reset_issued"
 	AuditActionUserPasswordResetRedeemed = "user_password_reset_redeemed"
 	AuditActionInvitationRedeemedNative  = "invitation_redeemed_native"
@@ -148,6 +149,7 @@ var ValidAuditActions = map[string]bool{
 	AuditActionOnboardingCompleted:       true,
 	AuditActionUserNameChanged:           true,
 	AuditActionUserPasswordChanged:       true,
+	AuditActionUserEmailChanged:          true,
 	AuditActionUserPasswordResetIssued:   true,
 	AuditActionUserPasswordResetRedeemed: true,
 	AuditActionInvitationRedeemedNative:  true,

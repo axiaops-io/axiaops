@@ -190,6 +190,8 @@ func (h *Handler) WithBootstrapProbeRateLimit(rl *IPRateLimiter) *Handler {
 //	POST /v1/auth/invitations/preview    peek invite token → {email, organization_name, existing_user}
 //	POST /v1/auth/invitations/redeem     accept invite token → set password (new user) or verify password (existing user) → session
 //	POST /v1/auth/password-reset/redeem  redeem reset token → set new password → all sessions revoked
+//	POST /v1/auth/change-password        self-service: current + new password → other sessions revoked
+//	POST /v1/auth/change-email           self-service: current password + new email → other sessions revoked
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/auth/bootstrap/state", h.bootstrapState)
 	mux.HandleFunc("POST /v1/auth/bootstrap", h.bootstrap)
@@ -200,6 +202,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/auth/invitations/preview", h.previewInvitation)
 	mux.HandleFunc("POST /v1/auth/invitations/redeem", h.redeemInvitation)
 	mux.HandleFunc("POST /v1/auth/password-reset/redeem", h.redeemPasswordReset)
+	mux.HandleFunc("POST /v1/auth/change-password", h.changePassword)
+	mux.HandleFunc("POST /v1/auth/change-email", h.changeEmail)
 }
 
 // ── GET /v1/auth/bootstrap/state ────────────────────────────────────────────

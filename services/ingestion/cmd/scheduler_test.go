@@ -199,6 +199,15 @@ func (m *mockStoreForScheduler) CreateUserWithPassword(context.Context, model.Us
 func (m *mockStoreForScheduler) UpdateUserPassword(context.Context, string, string) error {
 	return errors.New("UpdateUserPassword not implemented")
 }
+func (m *mockStoreForScheduler) GetUserPasswordHash(context.Context, string) (string, error) {
+	return "", errors.New("GetUserPasswordHash not implemented")
+}
+func (m *mockStoreForScheduler) UpdateUserEmail(context.Context, string, string) (string, error) {
+	return "", errors.New("UpdateUserEmail not implemented")
+}
+func (m *mockStoreForScheduler) RevokeOtherUserSessions(context.Context, string, string) ([]string, error) {
+	return nil, nil
+}
 func (m *mockStoreForScheduler) UpdateUserName(context.Context, string, string) (string, error) {
 	return "", errors.New("UpdateUserName not implemented")
 }
