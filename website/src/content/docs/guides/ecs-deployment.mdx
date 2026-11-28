@@ -67,9 +67,10 @@ at a new image tag and it handles the canary rollout.
 `INGESTION_URL` at startup, so rolling it first would briefly point new `api`
 tasks at an older `ingestion` build.
 
-Use the `-production` image variant for both — the same `BUILD_TAGS=production`
-build CI publishes alongside the default images, with `DEV_MODE` compiled out
-entirely rather than just defaulted off:
+The published `api`/`ingestion` images are always the `BUILD_TAGS=production`
+build, with `DEV_MODE` compiled out entirely rather than just defaulted off —
+there's no separate variant tag to select. Use a `main-<shortsha>` or release
+tag as-is:
 
 ```bash
 IMAGE_BASE=ghcr.io/<your-org>/<your-repo>
@@ -78,7 +79,7 @@ TAG=main-abcd1234
 aws ecs update-express-gateway-service \
   --service-arn "$INGESTION_SERVICE_ARN" \
   --primary-container '{
-    "image": "'"$IMAGE_BASE"'/ingestion:'"$TAG"'-production",
+    "image": "'"$IMAGE_BASE"'/ingestion:'"$TAG"'",
     "containerPort": 8081,
     "environment": [
       {"name": "APP_ENV", "value": "production"},
@@ -96,7 +97,7 @@ aws ecs update-express-gateway-service \
 aws ecs update-express-gateway-service \
   --service-arn "$API_SERVICE_ARN" \
   --primary-container '{
-    "image": "'"$IMAGE_BASE"'/api:'"$TAG"'-production",
+    "image": "'"$IMAGE_BASE"'/api:'"$TAG"'",
     "containerPort": 8080,
     "environment": [
       {"name": "APP_ENV", "value": "production"},

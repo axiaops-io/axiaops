@@ -39,7 +39,7 @@ AxiaOps is split into four services, each independently deployable:
 | `ingestion` | Background worker. Assumes a cross-account role into a connected AWS account, pulls cost data from Cost Explorer, calls per-service discovery APIs (EC2, RDS, EKS, CloudWatch Logs, ...), and runs the zombie-detection rules. Enqueues work onto Redis/Valkey when available, falls back to synchronous processing otherwise. |
 | `api` | The organization-facing REST API (`/v1/*`) — accounts, costs, summary, trend, resources, dismissals. What the dashboard talks to. |
 | `dashboard` | The React SPA end users see — Overview, Resources, Trends, Costs. |
-| `migrate` | A one-shot job that runs database migrations. Deployed as a Helm pre-install/pre-upgrade hook, not a long-running service. |
+| `migrate` | A one-shot job that runs database migrations. Runs as a Helm pre-install/pre-upgrade hook, a `migrate` container in Docker Compose, or a one-off Fargate task on ECS — never a long-running service. |
 
 All long-running services and the migration job share two Go modules:
 `services/shared` (models, the zombie-detection analyzer, storage,
@@ -70,7 +70,7 @@ it never talks to AWS directly.
 
 ## CUR / Athena billing path
 
-Cost Explorer works out of the box, but is limited to the last 14 days at
+Cost Explorer works with no extra setup, but is limited to the last 14 days at
 resource granularity. Accounts with `billing_source: cur_athena` instead read
 from a Cost and Usage Report (CUR 2.0 / AWS Data Exports) the customer's
 account delivers into their own S3 bucket — no 14-day limit, and cheaper at
@@ -105,8 +105,9 @@ Glue computes each partition's S3 location from a template
 A new `BILLING_PERIOD=2026-10/` folder becomes queryable the moment the
 export delivers it, with nothing to run in between.
 
-The CloudFormation template that provisions this (`Launch Stack` in
-[Connecting an AWS account](/guides/operations/#connecting-an-aws-account))
+The CloudFormation template that provisions this (downloaded from the
+account's Billing Source settings — see
+[Billing source](/guides/operations/#billing-source-cur-vs-cost-explorer))
 creates the S3 buckets, the Glue database/table with projection enabled, an
 Athena workgroup, and the Data Exports config in one stack — see
 `services/api/internal/api/templates/cur_setup.yaml.tmpl`.
