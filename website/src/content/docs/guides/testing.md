@@ -17,7 +17,7 @@ Unit tests verify business logic, HTTP request handlers, analyzer rules, and pro
 make test
 
 # Run frontend React/Vite dashboard unit tests
-make test-dashboard
+cd services/dashboard && npm run test:run
 ```
 
 ---

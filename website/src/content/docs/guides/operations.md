@@ -1,6 +1,6 @@
 ---
 title: Operations
-description: Connecting an AWS account and setting up notification channels.
+description: Connecting an AWS account, choosing a billing source, and setting up notification channels.
 ---
 
 The two things you'll actually do after AxiaOps is running: connect a cloud
@@ -54,6 +54,27 @@ Prefer a role if you can — access keys need manual rotation.
 
 **Removing access**: delete the CloudFormation stack (removes the role) and remove
 the account in AxiaOps.
+
+## Billing source: CUR vs Cost Explorer
+
+Each account reads cost data from one of two sources, chosen on the Connect
+screen (and changeable later in the account's settings):
+
+- **CUR (Athena) — default.** A CUR 2.0 / AWS Data Exports report delivered to
+  an S3 bucket in your account and queried through Athena. Gives real
+  per-resource billed cost, and RI/Savings Plan costs are amortized.
+- **Cost Explorer.** Works immediately with nothing to provision, but only
+  service + region cost — no per-resource cost, so each zombie's dollar figure is
+  an estimate from AWS list prices rather than your billed amount.
+
+For CUR, click **Download CloudFormation Template** on the Connect screen, then in
+the **AWS CloudFormation console (us-east-1)** choose **Upload a template file**.
+The ExternalId and AxiaOps account ID are pre-filled. The stack creates the S3
+buckets, the Data Export, the Glue database/table, an Athena workgroup, and the
+read-only access role. The account shows **Awaiting First Delivery** until AWS
+delivers the first export — typically within 24 hours. Resource names default to
+`axiaops_*`; override them under **Advanced Configuration** only if you changed them
+in the template.
 
 ## Notification channels
 

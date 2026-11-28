@@ -49,8 +49,7 @@ kubectl create secret generic axiaops-redis \
 
 helm install axiaops . \
   --set postgres.existingSecret=axiaops-postgres \
-  --set redis.auth.existingSecret=axiaops-redis \
-  --set image.apiSuffix=-production
+  --set redis.auth.existingSecret=axiaops-redis
 ```
 
 ## Why managed services

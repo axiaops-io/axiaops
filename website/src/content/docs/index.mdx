@@ -28,7 +28,7 @@ head:
         "description": "Self-hosted, open-source FinOps tool that detects idle and zombie AWS resources still incurring costs despite zero usage.",
         "url": "https://axiaops.io/",
         "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Kubernetes, AWS ECS",
+        "operatingSystem": "Kubernetes, Docker, AWS ECS",
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
         "offers": {
           "@type": "Offer",
@@ -61,14 +61,16 @@ much waste is sitting in your AWS bill right now.
 		read-only organization-wide summary above first.
 	</Card>
 	<Card title="Real cost, not estimates" icon="database">
-		Costs come from AWS Cost Explorer's own `GetCostAndUsage` /
-		`GetCostAndUsageWithResources` APIs — net amortized, post-credits,
-		RI/SP amortized.
+		Costs come from your own AWS billing data — either a CUR 2.0 / Data
+		Exports report queried via Athena (the default; real per-resource
+		billed cost) or AWS Cost Explorer's `GetCostAndUsage` API
+		(service-level, with list-price estimates per resource). RI/Savings Plan commitments are amortized,
+		not shown as one lump sum.
 	</Card>
 	<Card title="Self-hostable" icon="open-book">
-		Ships as a Helm chart for Kubernetes. Bring your own Postgres, or run
-		the bundled Valkey for local evaluation — see
-		[Deployment](guides/deployment/).
+		Run it with the Helm chart on Kubernetes, Docker Compose on a single
+		host, or ECS on AWS. Postgres is bring-your-own on Helm and bundled
+		(or external) on Compose — see [Deployment](guides/deployment/).
 	</Card>
 	<Card title="Built to run continuously" icon="setting">
 		A background ingestion service re-scans on a schedule, so the waste
