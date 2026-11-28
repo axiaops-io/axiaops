@@ -25,6 +25,26 @@ Each version section uses these subheadings, in this order, omitting empty ones:
 
 ## [Unreleased]
 
+## [0.3.0-alpha.6] — 2026-11-28
+
+### Added
+
+- Self-service **change password** and **change email**
+  (`POST /v1/auth/change-password`, `POST /v1/auth/change-email`) with a new
+  "Email & Password" section on My Profile. Both require the current password,
+  sign out the user's other sessions, and write audit events
+  (`user_password_changed`, `user_email_changed`). New passwords are screened
+  against the breach corpus and the user's own email/name. SSO-managed
+  accounts are excluded. There is no email verification for the new address
+  (#107, #108).
+- Docker Compose deployment path under `deploy/docker/`, including a
+  standalone external-database compose file (#99, #105).
+
+### Changed
+
+- Documentation: README tagline, website deployment guides and image tags
+  corrected (#104, #106).
+
 ## [0.3.0-alpha.5] — 2026-09-11
 
 ### Fixed
@@ -996,6 +1016,7 @@ Reconstruct the full Phase 1 history via
 `git log 0.1.0-alpha.1 --no-merges` once the tag is fetched.
 
 [Unreleased]: https://github.com/axiaops-io/axiaops/compare/0.3.0-alpha.1...main
+[0.3.0-alpha.6]: https://github.com/axiaops-io/axiaops/tree/0.3.0-alpha.6
 [0.3.0-alpha.5]: https://github.com/axiaops-io/axiaops/tree/0.3.0-alpha.5
 [0.3.0-alpha.4]: https://github.com/axiaops-io/axiaops/tree/0.3.0-alpha.4
 [0.3.0-alpha.3]: https://github.com/axiaops-io/axiaops/tree/0.3.0-alpha.3
