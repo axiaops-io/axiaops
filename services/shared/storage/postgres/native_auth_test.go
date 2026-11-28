@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"sync"
 	"testing"
 	"time"
@@ -843,5 +844,99 @@ func TestLookupInvitationByToken_EmptyHash(t *testing.T) {
 	_, err := s.LookupInvitationByToken(context.Background(), "")
 	if !errors.Is(err, storage.ErrInvitationNotFound) {
 		t.Errorf("err = %v; want ErrInvitationNotFound for empty hash", err)
+	}
+}
+
+// ── Self-service credentials (issue #107) ───────────────────────────────────
+
+func TestGetUserPasswordHash_And_UpdateUserPassword(t *testing.T) {
+	s := newTestStore(t)
+	_, org := newOrgCtx(t, s)
+	user := seedUser(t, s, org.ID, "pw@example.com")
+	ctx := context.Background()
+
+	if err := s.UpdateUserPassword(ctx, user.ID, "hash-v1"); err != nil {
+		t.Fatalf("UpdateUserPassword: %v", err)
+	}
+	got, err := s.GetUserPasswordHash(ctx, user.ID)
+	if err != nil || got != "hash-v1" {
+		t.Fatalf("GetUserPasswordHash = %q, %v; want hash-v1", got, err)
+	}
+	if _, err := s.GetUserPasswordHash(ctx, uuid.NewString()); !errors.Is(err, storage.ErrUserNotFound) {
+		t.Errorf("unknown user err = %v; want ErrUserNotFound", err)
+	}
+}
+
+func TestUpdateUserEmail(t *testing.T) {
+	s := newTestStore(t)
+	_, org := newOrgCtx(t, s)
+	alice := seedUser(t, s, org.ID, "alice-ue@example.com")
+	seedUser(t, s, org.ID, "bob-ue@example.com")
+	ctx := context.Background()
+
+	old, err := s.UpdateUserEmail(ctx, alice.ID, "Alice.New-UE@Example.com")
+	if err != nil {
+		t.Fatalf("UpdateUserEmail: %v", err)
+	}
+	if old != "alice-ue@example.com" {
+		t.Errorf("old email = %q; want alice-ue@example.com", old)
+	}
+	u, _, err := s.LookupUserByEmail(ctx, "alice.new-ue@example.com")
+	if err != nil || u.ID != alice.ID {
+		t.Errorf("lookup by new email (case-insensitive): %+v, %v", u, err)
+	}
+
+	// Case-insensitive collision with another user.
+	if _, err := s.UpdateUserEmail(ctx, alice.ID, "BOB-UE@example.com"); !errors.Is(err, storage.ErrUserEmailExists) {
+		t.Errorf("collision err = %v; want ErrUserEmailExists", err)
+	}
+	// Re-saving the same address is not a collision with itself.
+	if _, err := s.UpdateUserEmail(ctx, alice.ID, "Alice.New-UE@Example.com"); err != nil {
+		t.Errorf("same-address update: %v", err)
+	}
+	if _, err := s.UpdateUserEmail(ctx, uuid.NewString(), "ghost@example.com"); !errors.Is(err, storage.ErrUserNotFound) {
+		t.Errorf("unknown user err = %v; want ErrUserNotFound", err)
+	}
+}
+
+func TestRevokeOtherUserSessions_KeepsCurrent(t *testing.T) {
+	s := newTestStore(t)
+	ctx, org := newOrgCtx(t, s)
+	user := seedUser(t, s, org.ID, "others@example.com")
+	if err := s.SaveMembership(ctx, model.Membership{
+		ID: uuid.NewString(), OrganizationID: org.ID, UserID: user.ID, Role: "owner",
+	}); err != nil {
+		t.Fatalf("SaveMembership: %v", err)
+	}
+	mk := func(hash string) model.Session {
+		sess, err := s.CreateSession(context.Background(), model.Session{
+			ID: uuid.NewString(), UserID: user.ID, OrganizationID: org.ID,
+			AuthMode: model.AuthModePassword, SessionTokenHash: hash,
+			ExpiresAt: time.Now().Add(time.Hour),
+		})
+		if err != nil {
+			t.Fatalf("CreateSession(%s): %v", hash, err)
+		}
+		return sess
+	}
+	keep, a, b := mk("keep-hash"), mk("other-a"), mk("other-b")
+
+	hashes, err := s.RevokeOtherUserSessions(context.Background(), user.ID, keep.ID)
+	if err != nil {
+		t.Fatalf("RevokeOtherUserSessions: %v", err)
+	}
+	sort.Strings(hashes)
+	if len(hashes) != 2 || hashes[0] != "other-a" || hashes[1] != "other-b" {
+		t.Errorf("revoked hashes = %v; want [other-a other-b]", hashes)
+	}
+	for _, sess := range []model.Session{a, b} {
+		got, err := s.GetSessionByTokenHash(context.Background(), sess.SessionTokenHash)
+		if err != nil || got.RevokedAt == nil {
+			t.Errorf("session %s: revoked_at not set (err=%v)", sess.SessionTokenHash, err)
+		}
+	}
+	got, err := s.GetSessionByTokenHash(context.Background(), keep.SessionTokenHash)
+	if err != nil || got.RevokedAt != nil {
+		t.Errorf("kept session was revoked (err=%v)", err)
 	}
 }

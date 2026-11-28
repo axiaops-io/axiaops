@@ -4,7 +4,7 @@ import { useMe } from '../context/MeContext';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { downloadBlob } from '../utils/csv';
-import { deleteCurrentUser, exportOrganizationData, patchMe } from '../api/client';
+import { changeEmail, changePassword, deleteCurrentUser, exportOrganizationData, patchMe } from '../api/client';
 import { PERM } from '../api/permissions';
 import {
   useDestructiveConfirm,
@@ -36,6 +36,8 @@ export default function Profile() {
         <Field label="Role" value={me?.role || '—'} />
         <Field label="Organization" value={me?.organization?.name || orgName || me?.organization_id || '—'} />
       </Section>
+
+      <CredentialsSection me={me} refresh={refresh} toast={toast} />
 
       {can(PERM.DATA_EXPORT) && <ExportSection toast={toast} />}
 
@@ -132,6 +134,176 @@ function DisplayNameField({ currentName, refresh, toast }) {
           <InlineBanner color={'var(--color-error)'} bg="rgba(239,68,68,0.15)">{error}</InlineBanner>
         </div>
       )}
+    </form>
+  );
+}
+
+// credentialErrorMessage turns the auth endpoints' JSON error body
+// ({error, message}) into a user-facing string, with friendlier copy for the
+// codes a user can act on.
+function credentialErrorMessage(err, fallback) {
+  let code = '';
+  let message = '';
+  try {
+    const parsed = JSON.parse(err.body || '{}');
+    code = parsed.error || '';
+    message = parsed.message || '';
+  } catch {
+    message = err.body || '';
+  }
+  switch (code) {
+    case 'invalid_credentials': return 'Current password is incorrect.';
+    case 'rate_limited': return 'Too many attempts. Wait a minute and try again.';
+    case 'email_taken': return 'That email is already registered.';
+    case 'sso_managed': return 'Your credentials are managed by your identity provider.';
+    case 'unauthorized': return 'Your session has expired. Sign in again.';
+    default: return message || err.message || fallback;
+  }
+}
+
+// CredentialsSection: self-service change email / password. Local-password
+// sessions only — SSO identities are managed by the IdP, and DEV_MODE has no
+// session to re-authenticate against. Both forms require the current password
+// and sign out the user's other devices on success.
+function CredentialsSection({ me, refresh, toast }) {
+  const authMode = me?.auth_mode || '';
+  if (authMode === 'sso') {
+    return (
+      <Section title="Email & Password">
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-mid)', lineHeight: '18px' }}>
+          You signed in with single sign-on. Your email and password are managed by your identity provider.
+        </p>
+      </Section>
+    );
+  }
+  if (authMode !== 'password' && authMode !== 'bootstrap') return null;
+  return (
+    <Section title="Email & Password">
+      <ChangeEmailForm currentEmail={me?.email || ''} refresh={refresh} toast={toast} />
+      <div style={{ height: 1, backgroundColor: 'var(--color-border)', margin: '12px 0' }} />
+      <ChangePasswordForm toast={toast} />
+      <p style={{ marginBottom: 0, marginTop: 12, fontSize: 11, color: 'var(--color-text-muted)' }}>
+        Changing either signs you out of your other devices.
+      </p>
+    </Section>
+  );
+}
+
+const inputStyle = {
+  padding: '6px 10px',
+  borderRadius: 6,
+  border: '1px solid var(--color-border)',
+  backgroundColor: 'var(--color-surface)',
+  color: 'var(--color-text)',
+  fontSize: 13,
+};
+
+function FormRow({ id, label, children }) {
+  return (
+    <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', padding: '3px 0' }}>
+      <label htmlFor={id} style={{ width: 132, color: 'var(--color-text-muted)', fontSize: 13 }}>{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function ChangeEmailForm({ currentEmail, refresh, toast }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+
+  const mutation = useMutation({
+    mutationFn: changeEmail,
+    onSuccess: () => {
+      setEmail('');
+      setPassword('');
+      setError('');
+      toast('Email updated. Other devices were signed out.', 'success');
+      refresh();
+    },
+    onError: (err) => setError(credentialErrorMessage(err, 'Failed to update email.')),
+  });
+
+  const trimmed = email.trim();
+  const canSave = trimmed !== '' && trimmed !== currentEmail && password !== '' && !mutation.isPending;
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!canSave) return;
+        setError('');
+        mutation.mutate({ currentPassword: password, email: trimmed });
+      }}
+    >
+      <h3 style={{ margin: '0 0 6px', fontSize: 13, color: 'var(--color-text)' }}>Change email</h3>
+      <FormRow id="new-email" label="New email">
+        <input id="new-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email" disabled={mutation.isPending} style={{ ...inputStyle, flex: '1 1 240px' }} />
+      </FormRow>
+      <FormRow id="email-current-password" label="Current password">
+        <input id="email-current-password" type="password" value={password}
+          onChange={(e) => setPassword(e.target.value)} autoComplete="current-password"
+          disabled={mutation.isPending} style={{ ...inputStyle, flex: '1 1 240px' }} />
+        <button type="submit" disabled={!canSave} style={primaryButton(!canSave)}>
+          {mutation.isPending ? 'Saving…' : 'Update email'}
+        </button>
+      </FormRow>
+      {error && <InlineBanner color={'var(--color-error)'} bg="rgba(239,68,68,0.15)">{error}</InlineBanner>}
+    </form>
+  );
+}
+
+function ChangePasswordForm({ toast }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState('');
+
+  const mutation = useMutation({
+    mutationFn: changePassword,
+    onSuccess: () => {
+      setCurrent('');
+      setNext('');
+      setConfirm('');
+      setError('');
+      toast('Password updated. Other devices were signed out.', 'success');
+    },
+    onError: (err) => setError(credentialErrorMessage(err, 'Failed to update password.')),
+  });
+
+  const mismatch = confirm !== '' && next !== confirm;
+  const canSave = current !== '' && next !== '' && next === confirm && !mutation.isPending;
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!canSave) return;
+        setError('');
+        mutation.mutate({ currentPassword: current, newPassword: next });
+      }}
+    >
+      <h3 style={{ margin: '0 0 6px', fontSize: 13, color: 'var(--color-text)' }}>Change password</h3>
+      <FormRow id="pw-current" label="Current password">
+        <input id="pw-current" type="password" value={current} onChange={(e) => setCurrent(e.target.value)}
+          autoComplete="current-password" disabled={mutation.isPending} style={{ ...inputStyle, flex: '1 1 240px' }} />
+      </FormRow>
+      <FormRow id="pw-new" label="New password">
+        <input id="pw-new" type="password" value={next} onChange={(e) => setNext(e.target.value)}
+          autoComplete="new-password" disabled={mutation.isPending} style={{ ...inputStyle, flex: '1 1 240px' }} />
+      </FormRow>
+      <FormRow id="pw-confirm" label="Confirm new password">
+        <input id="pw-confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+          autoComplete="new-password" disabled={mutation.isPending} style={{ ...inputStyle, flex: '1 1 240px' }} />
+        <button type="submit" disabled={!canSave} style={primaryButton(!canSave)}>
+          {mutation.isPending ? 'Saving…' : 'Update password'}
+        </button>
+      </FormRow>
+      {mismatch && (
+        <div style={{ marginLeft: 144, fontSize: 11, color: 'var(--color-error)' }}>Passwords do not match.</div>
+      )}
+      {error && <InlineBanner color={'var(--color-error)'} bg="rgba(239,68,68,0.15)">{error}</InlineBanner>}
     </form>
   );
 }

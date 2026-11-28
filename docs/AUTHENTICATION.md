@@ -32,6 +32,8 @@ work: the same person can be `owner` in one org and `viewer` in another.
 | `POST` | `/v1/auth/invitations/preview` | No | Peek at invite token |
 | `POST` | `/v1/auth/invitations/redeem` | No | Accept invite + create account |
 | `POST` | `/v1/auth/password-reset/redeem` | No | Set new password from admin-issued token |
+| `POST` | `/v1/auth/change-password` | Cookie | Self-service: `{current_password, new_password}`; signs out other devices |
+| `POST` | `/v1/auth/change-email` | Cookie | Self-service: `{current_password, email}`; signs out other devices |
 | `GET` | `/v1/me` | Yes | Current user, role, permission set |
 | `GET` / `POST` | `/v1/memberships` | Yes | List / add (existing user by `user_id`) |
 | `PATCH` | `/v1/memberships/{id}/role` | Yes | Promote / demote |
@@ -180,14 +182,25 @@ from CloudWatch (`aws logs tail /aws/ecs/axiaops-api --since 15m ... | grep -iA4
 'first-run setup'`). You get exactly one capture at first boot — a restart won't
 reprint. Recovery: delete the `bootstrap_state` row to re-mint.
 
-### Changing a user's email
+### Changing your own email or password
 
-No self-serve `PATCH /users/me/email` endpoint. **SSO users** change it at the IdP —
-the next login's JIT upsert picks it up (`sso_external_id` is the stable key, not
-email). **Native users** with no SMTP-backed reset flow use a six-call workaround:
-invite a new address at `admin`, redeem the invite in a private window, transfer
-ownership to the new user, then `DELETE /v1/users/me` as the old (now non-owner)
-account — passes the last-owner guard because another owner now exists.
+**Native users** change both from **My Profile → Email & Password**
+(`POST /v1/auth/change-email`, `POST /v1/auth/change-password`). Both require the
+current password — a stolen session cookie alone cannot change the login identifier
+or password — and both revoke every *other* session of the user while keeping the
+current one. Password changes run the length + breach-corpus screening (§ 4) plus the
+identity check that rejects passwords containing your own email or name. Both calls use the login rate limiter (shared per-IP counter plus a per-user key; 429 + `Retry-After`) and
+write an audit event (`user_password_changed`, `user_email_changed` with
+`{old_email, new_email}`).
+
+Email is globally unique and case-insensitive: an address already registered anywhere
+returns 409 `email_taken`. There is **no verification mail** for the new address
+(self-hosted installs often have no SMTP), so a typo locks you out of password login
+until an admin-issued reset — double-check before saving. Pending invitations are keyed
+by the invitee's address and are unaffected.
+
+**SSO users** (`auth_mode = sso`) get 403 `sso_managed`: change it at the IdP — the
+next login's JIT upsert picks it up (`sso_external_id` is the stable key, not email).
 
 ### Troubleshooting
 

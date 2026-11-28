@@ -119,6 +119,59 @@ func (s *Store) UpdateUserPassword(ctx context.Context, userID, passwordHash str
 	return nil
 }
 
+// GetUserPasswordHash returns users.password_hash ("" when unset).
+func (s *Store) GetUserPasswordHash(ctx context.Context, userID string) (string, error) {
+	if userID == "" {
+		return "", storage.ErrUserNotFound
+	}
+	var hash *string
+	err := s.adminPool.QueryRow(ctx,
+		`SELECT password_hash FROM users WHERE id = $1`, userID,
+	).Scan(&hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", storage.ErrUserNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("postgres: get user password hash: %w", err)
+	}
+	if hash == nil {
+		return "", nil
+	}
+	return *hash, nil
+}
+
+// UpdateUserEmail sets users.email and returns the previous value in one
+// round-trip (same CTE shape as UpdateUserName). A unique-index violation on
+// users.email_lower maps to ErrUserEmailExists.
+func (s *Store) UpdateUserEmail(ctx context.Context, userID, newEmail string) (string, error) {
+	if userID == "" || newEmail == "" {
+		return "", fmt.Errorf("postgres: update user email: userID and newEmail required")
+	}
+	var oldEmail string
+	err := s.adminPool.QueryRow(ctx, `
+		WITH prior AS (
+			SELECT email FROM users WHERE id = $1
+		),
+		upd AS (
+			UPDATE users SET email = $2 WHERE id = $1
+			RETURNING id
+		)
+		SELECT prior.email FROM prior, upd`,
+		userID, newEmail,
+	).Scan(&oldEmail)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", storage.ErrUserNotFound
+		}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return "", storage.ErrUserEmailExists
+		}
+		return "", fmt.Errorf("postgres: update user email: %w", err)
+	}
+	return oldEmail, nil
+}
+
 // UpdateUserName sets users.name and returns the previous value in one
 // round-trip. Bypasses RLS for the same reason as UpdateUserPassword.
 // Returns ErrUserNotFound when no row matches.
@@ -560,6 +613,38 @@ func (s *Store) RevokeSession(ctx context.Context, sessionID string) error {
 		return fmt.Errorf("postgres: revoke session: %w", err)
 	}
 	return nil
+}
+
+// RevokeOtherUserSessions revokes every live session of userID except
+// keepSessionID, returning the revoked token hashes for cache eviction.
+// Single statement (UPDATE ... RETURNING) — atomic, no select/update gap.
+func (s *Store) RevokeOtherUserSessions(ctx context.Context, userID, keepSessionID string) ([]string, error) {
+	if userID == "" {
+		return nil, fmt.Errorf("postgres: revoke other user sessions: userID required")
+	}
+	rows, err := s.adminPool.Query(ctx, `
+		UPDATE sessions SET revoked_at = NOW()
+		WHERE user_id = $1 AND id::text <> $2
+		  AND revoked_at IS NULL AND expires_at > NOW()
+		RETURNING session_token_hash`,
+		userID, keepSessionID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("postgres: revoke other user sessions: %w", err)
+	}
+	defer rows.Close()
+	hashes := make([]string, 0, 8)
+	for rows.Next() {
+		var h string
+		if err := rows.Scan(&h); err != nil {
+			return nil, fmt.Errorf("postgres: revoke other user sessions scan: %w", err)
+		}
+		hashes = append(hashes, h)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("postgres: revoke other user sessions rows: %w", err)
+	}
+	return hashes, nil
 }
 
 // RevokeUserSessions revokes every live session belonging to userID and
