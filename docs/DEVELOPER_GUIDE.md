@@ -71,22 +71,15 @@ Spend most of your time in `start-dev`. Reach for `start-staging` only when you'
 
 `start-dev` first-run is documented in [AUTHENTICATION.md § 3](AUTHENTICATION.md) — but you won't hit it because DEV_MODE skips bootstrap.
 
-### Fake-data scenarios (`DEV_SCENARIO`)
+### Fake provider (tests only)
 
-In `DEV_MODE=true`, ingestion runs against a fake AWS provider (`services/ingestion/internal/provider/fake`) instead of real AWS calls — same `runPipeline()` used in production, just a different data source, selected via `DEV_SCENARIO`:
+`services/ingestion/internal/provider/fake` is a scenario-based `provider.Provider` (`startup`, `enterprise`, `all-zombies`, `no-zombies`) used by ingestion's tests — e.g. `cmd/fake_integration_test.go` drives the real `runPipeline()` against it. It is **not** wired into the running service: `start-dev` and `start-staging` both call real AWS (see above), and there is no `DEV_SCENARIO` switch.
 
-| Scenario | Resources | Zombies | Use for |
-|---|---|---|---|
-| `startup` (default) | 4 | 2 | General dev work |
-| `enterprise` | 12 | 6 | Demos, realistic multi-service mix |
-| `all-zombies` | 3 | 3 | Dismiss/snooze workflow testing |
-| `no-zombies` | 2 | 0 | Empty-state testing |
+For persistent demo data in dev, use `make seed` (12 zombies, 19 resources, 90 days of trend snapshots). To run just the fake provider's tests — no DB/Docker/AWS required:
 
 ```bash
-DEV_MODE=true DEV_SCENARIO=enterprise make start-dev
+cd services/ingestion && go test ./internal/provider/fake/... ./cmd/...
 ```
-
-`make seed` instead loads persistent fixture data (12 zombies, 19 resources, 90 days of trend snapshots) for regular dev work. `make test-scenarios` unit-tests the fake provider itself — no DB/Docker/AWS required.
 
 To add a scenario, add a case in `services/ingestion/internal/provider/fake/scenarios.go` (cost + usage records, joined on `ResourceID`) — zombie thresholds live in the detector (e.g. EC2 CPU ≤5% avg, RDS/Lambda/ELB 0 usage).
 
@@ -272,8 +265,8 @@ a staging deployment. SAML is not implemented; OIDC only.
 - Group→role mapping: a **Group Membership** protoMapper on the client's dedicated
   scope, token claim name `groups`, **full group path off** (JIT does an exact-match
   lookup against bare names), **Add to ID token: on**.
-- Watch the API logs for the audit trail: `SSO_LOGIN_SUCCEEDED`, then
-  `SSO_JIT_PROVISIONED` (first login) or `SSO_JIT_ROLE_UPDATED` (re-login with a
+- Watch the API logs for the audit trail: `sso_login_succeeded`, then
+  `sso_jit_provisioned` (first login) or `sso_jit_role_updated` (re-login with a
   changed group). Failure reason codes (`state_invalid`, `code_exchange_failed`,
   `id_token_invalid`, `domain_unverified`, `cross_connection_domain`,
   `jit_failed`, `mint_session_failed`) are deliberately coarse in the audit

@@ -33,8 +33,7 @@ Summarized in [`docs/DEVELOPER_GUIDE.md` § 3](docs/DEVELOPER_GUIDE.md), in
 full per-service detail in each service's own `CLAUDE.md`
 ([`services/api/CLAUDE.md`](services/api/CLAUDE.md),
 [`services/ingestion/CLAUDE.md`](services/ingestion/CLAUDE.md),
-[`services/shared/CLAUDE.md`](services/shared/CLAUDE.md),
-[`services/dashboard/CLAUDE.md`](services/dashboard/CLAUDE.md)). A few
+[`services/shared/CLAUDE.md`](services/shared/CLAUDE.md)). A few
 that come up often:
 
 - Go: always wrap errors with `fmt.Errorf("context: operation: %w", err)`;

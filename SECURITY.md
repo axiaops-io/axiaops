@@ -16,12 +16,7 @@ window.
 
 ## Reporting a vulnerability
 
-Preferred: use GitHub's [private vulnerability
-reporting](https://github.com/axiaops-io/axiaops/security/advisories/new)
-for this repository (Security tab → "Report a vulnerability"). This opens a
-private advisory visible only to maintainers until a fix is ready.
-
-If that isn't available to you, email **ahmed@axiaops.io** with:
+Email **ahmed@axiaops.io** with:
 
 - A description of the vulnerability and its impact
 - Steps to reproduce (a minimal repro is very helpful)

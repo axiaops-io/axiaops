@@ -173,7 +173,6 @@ API-only rules (no CloudWatch — state derived directly from AWS Describe APIs)
 @services/api/CLAUDE.md
 @services/ingestion/CLAUDE.md
 @services/shared/CLAUDE.md
-@services/dashboard/CLAUDE.md
 
 ## Design & Decision Docs
 
