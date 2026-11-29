@@ -13,22 +13,36 @@ test.describe('workbench', () => {
     expect(errors, `workbench raised pageerror(s): ${errors.join(' | ')}`).toEqual([]);
   });
 
-  // Filtering re-queries /resources (and /zombies) with ?service / ?account_id.
-  // TODO: confirm the filter control selectors against the running app, pick a
-  // seeded service (e.g. AmazonEC2), apply it, and assert the list narrows.
-  test.fixme('filters the resource list by service and by account', async ({ page }) => {
+  // Filtering by service narrows the list (and the "ZOMBIE RESOURCES · N"
+  // header); the account selector scopes it to one connected account.
+  test('filters the resource list by service and by account', async ({ page }) => {
     await gotoSettled(page, '/zombies');
-    // e.g. await page.getByRole('combobox', { name: /service/i }).selectOption('AmazonEC2');
-    // e.g. await expect(page.getByRole('row')).toHaveCount(...);
+    const header = page.getByText(/^zombie resources · \d+$/i);
+    const total = async () => Number((await header.innerText()).match(/(\d+)$/)![1]);
+    const all = await total();
+    expect(all, 'seed should provide several zombies').toBeGreaterThan(5);
+
+    // Service pill (RDS has 5 seeded zombies).
+    await page.getByRole('button', { name: /^Filter resources by RDS/ }).first().click();
+    await expect.poll(total).toBeLessThan(all);
+    await expect(page.getByRole('checkbox', { name: 'Select db-prod-legacy-reporting', exact: true })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: /^Select i-0abc123prod0001$/ })).toHaveCount(0); // an EC2 row is gone
+
+    // Clear the service filter, then scope to a single account.
+    await page.getByRole('button', { name: /^Remove .*filter$/ }).first().click();
+    await expect.poll(total).toBe(all);
+    await page.getByText('All Accounts').first().click();
+    await page.getByText('Seed Dev AWS').first().click();
+    await expect.poll(total).toBeLessThan(all);
   });
 
   // Clicking a zombie row navigates to /detail/:id (GET /resources lookup).
   // This is exactly the journey the original crawl caught 404'ing on Kinesis.
-  // TODO: click the first zombie row and assert /detail/:id renders (not 404).
-  test.fixme('opens a zombie detail from a workbench row', async ({ page }) => {
+  test('opens a zombie detail from a workbench row', async ({ page }) => {
     await gotoSettled(page, '/zombies');
-    // e.g. await page.getByRole('link').filter({ hasText: /i-/ }).first().click();
-    // await expect(page).toHaveURL(/\/detail\//);
-    // await expectNotNotFound(page);
+    await page.getByRole('link', { name: /db-prod-legacy-reporting/ }).first().click();
+    await expect(page).toHaveURL(/\/detail\/db-prod-legacy-reporting/);
+    await expectNotNotFound(page);
+    await expect(page.getByText('db-prod-legacy-reporting').first()).toBeVisible();
   });
 });

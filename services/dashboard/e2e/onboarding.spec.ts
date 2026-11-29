@@ -9,10 +9,9 @@ import { gotoSettled, expectNotNotFound, captureErrors } from './helpers';
 // set and OnboardingGate bounces any /onboarding* visit back to `/`. That
 // redirect IS the contract for a completed org, so these tests assert it.
 //
-// The FRESH-org wizard case (the old fixme below) is now exercised in
-// auth.setup.ts: right after bootstrap, before onboarding is completed, setup
-// asserts the new owner is steered to /onboarding. So the wizard gate has
-// coverage; the remaining fixme is the richer per-step assertion.
+// The FRESH-org wizard is exercised in auth.setup.ts: right after bootstrap,
+// before onboarding is completed, setup asserts the new owner is steered to
+// /onboarding → /onboarding/invite and that the aws-account step renders.
 
 test.describe('onboarding', () => {
   test('completed org is redirected away from /onboarding to the dashboard', async ({ page }) => {
@@ -30,13 +29,18 @@ test.describe('onboarding', () => {
     await expectNotNotFound(page);
   });
 
-  // Wizard steps for a FRESH org: needs an un-onboarded org fixture (an org
-  // with onboarding_completed_at = NULL and an owner). Two ways to get there:
-  // a dedicated seed variant, or a second compose org. Until then, fixme.
-  // TODO: with a fresh-org fixture, assert /onboarding redirects to
-  //   /onboarding/invite, both steps render, and the "What's next" panel on the
-  //   org summary shows the expected next-step CTAs.
-  test.fixme('fresh org sees the onboarding wizard and "What\'s next" panel', async ({ page }) => {
-    void page;
+  // "What's next" checklist on the org summary. The setup project finishes
+  // onboarding with steps_skipped=['invite','aws-account'] and seeds accounts
+  // that have never been scanned, so the checklist is still showing the
+  // outstanding next steps. (The wizard's own steps are asserted in
+  // auth.setup.ts, while the org is still fresh — a completed org can't be
+  // sent back to the wizard, so a second "fresh org" fixture isn't needed.)
+  test('"What\'s next" panel lists the outstanding next steps', async ({ page }) => {
+    await gotoSettled(page, '/');
+    await expectNotNotFound(page);
+    await expect(page.getByText("What's next", { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /Connect AWS account/ })).toHaveAttribute('href', '/connect');
+    await expect(page.getByRole('link', { name: /Run your first scan/ })).toHaveAttribute('href', '/settings/cloud-accounts');
+    await expect(page.getByRole('button', { name: "Dismiss what's next checklist" })).toBeVisible();
   });
 });
