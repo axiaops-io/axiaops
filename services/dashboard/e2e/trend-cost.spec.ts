@@ -22,13 +22,26 @@ test.describe('trend & cost', () => {
     expect(errors, `cost screen raised pageerror(s): ${errors.join(' | ')}`).toEqual([]);
   });
 
-  // The trend screen exposes service / resource-type selectors driven by
-  // /trend/services and /trend/resource-types. With seeded data those should be
-  // populated and switching them should re-render the chart.
-  // TODO: assert at least one seeded service appears in the selector and that
-  // selecting it updates the chart.
-  test.fixme('trend service/resource-type selectors reflect seeded data', async ({ page }) => {
+  // The trend screen exposes service / resource-type pills driven by
+  // /trend/services and /trend/resource-types. With seeded data the services
+  // are populated; picking one re-queries the trend for that service and
+  // reveals the resource-type pills for it.
+  test('trend service/resource-type selectors reflect seeded data', async ({ page }) => {
     await gotoSettled(page, '/trend');
+    const services = page.getByRole('group', { name: 'Filter by service' });
+    await expect(services.getByRole('button', { name: 'All Services' })).toBeVisible();
+    await expect(services.getByRole('button', { name: 'RDS', exact: true })).toBeVisible(); // seeded service
+    await expect(page.getByRole('group', { name: 'Filter by resource type' })).toHaveCount(0);
+
+    const refetch = page.waitForResponse((r) => r.url().includes('/trend') && r.url().includes('service='));
+    await services.getByRole('button', { name: 'RDS', exact: true }).click();
+    expect((await refetch).ok()).toBeTruthy();
+
+    // RDS has seeded resource types; the second selector appears with them.
+    const types = page.getByRole('group', { name: 'Filter by resource type' });
+    await expect(types.getByRole('button', { name: 'All Types' })).toBeVisible();
+    await expect(types.getByRole('button', { name: 'db_instance' })).toBeVisible();
+    await expectNotNotFound(page);
   });
 
   // Regression for a bug where the DateRangeChips "Custom…" popover's date

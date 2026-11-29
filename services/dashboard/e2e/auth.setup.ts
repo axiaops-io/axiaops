@@ -50,6 +50,17 @@ setup('bootstrap the first owner and persist the session', async ({ page }) => {
   await page.waitForURL('**/onboarding', { timeout: 30_000 });
   await expect(page.locator('#bs-token')).toHaveCount(0);
 
+  // The fresh-org wizard: the index route lands on step "invite", and step
+  // "aws-account" renders too. Asserted here, while the org is still
+  // un-onboarded — once completed, OnboardingGate bounces every /onboarding*
+  // visit (covered in onboarding.spec.ts), so this is the only place the
+  // wizard steps themselves can be seen.
+  await page.waitForURL('**/onboarding/invite');
+  await expect(page.getByRole('heading', { name: 'Invite your members' })).toBeVisible();
+  await page.goto('/onboarding/aws-account');
+  await expect(page.getByRole('heading', { name: 'Connect your first AWS account' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Skip and finish' })).toBeVisible();
+
   // Complete onboarding via the API (same call the wizard's "skip & finish"
   // makes) so the dependent flow specs can reach the dashboard instead of being
   // bounced back to the wizard by OnboardingGate. The session cookie is shared

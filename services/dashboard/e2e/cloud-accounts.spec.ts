@@ -21,11 +21,13 @@ test.describe('cloud accounts', () => {
 
   // Opening an account row → /settings/cloud-accounts/:id (account settings:
   // label, region, scan interval). GET /accounts populates the list.
-  // TODO: click the first seeded account, assert the settings form renders.
-  test.fixme('opens account settings from a seeded account row', async ({ page }) => {
+  test('opens account settings from a seeded account row', async ({ page }) => {
     await gotoSettled(page, '/settings/cloud-accounts');
-    // e.g. await page.getByRole('link', { name: /seed-account/i }).first().click();
-    // await expect(page).toHaveURL(/\/settings\/cloud-accounts\/.+/);
-    // await expectNotNotFound(page);
+    await page.getByRole('link', { name: 'Manage Seed Production AWS' }).first().click();
+    await expect(page).toHaveURL(/\/settings\/cloud-accounts\/[^/]+$/);
+    await expectNotNotFound(page);
+    await expect(page.getByRole('heading', { name: 'Seed Production AWS' })).toBeVisible();
+    await expect(page.getByText('Account Details')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible();
   });
 });
