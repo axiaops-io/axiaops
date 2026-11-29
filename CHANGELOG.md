@@ -25,6 +25,16 @@ Each version section uses these subheadings, in this order, omitting empty ones:
 
 ## [Unreleased]
 
+### Fixed
+
+- Queue: a process that fell back to the synchronous queue because Redis was
+  unreachable at startup now keeps retrying in the background and switches to
+  Redis as soon as it is reachable, instead of staying on sync for its whole
+  lifetime. Previously an ingestion pod that lost the startup race against
+  Valkey silently stopped processing scans (jobs the API pushed to Redis sat
+  unconsumed) until restarted. A failed Redis connect attempt no longer leaks
+  its client either (#51).
+
 ## [0.3.0-alpha.7] — 2026-11-29
 
 ### Fixed

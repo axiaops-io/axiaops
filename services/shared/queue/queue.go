@@ -148,8 +148,17 @@ func New(redisURL, ingestionURL string, secret []byte) Queue {
 				time.Sleep(redisConnectBackoff)
 			}
 		}
-		slog.Warn("queue: failed to connect to Redis after retries, falling back to sync",
+		slog.Warn("queue: failed to connect to Redis after retries, falling back to sync; will keep retrying in the background",
 			"attempts", redisConnectRetries, "err", lastErr)
+		slog.Info("queue: backend selected", "backend", "sync")
+		fallback := &syncAdapter{syncqueue.New(ingestionURL, secret)}
+		return newFailover(fallback, func() (Queue, error) {
+			q, err := redisqueue.New(redisURL, secret)
+			if err != nil {
+				return nil, err
+			}
+			return &redisAdapter{q}, nil
+		}, redisReconnectInterval, redisReconnectMaxInterval)
 	}
 	slog.Info("queue: backend selected", "backend", "sync")
 	return &syncAdapter{syncqueue.New(ingestionURL, secret)}
