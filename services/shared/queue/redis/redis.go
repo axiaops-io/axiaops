@@ -58,6 +58,10 @@ func New(redisURL string, secret []byte) (*Queue, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	if err := rdb.Ping(ctx).Err(); err != nil {
+		// Release the client's pool: New is retried (startup retries and the
+		// background recovery loop in package queue), so a failed attempt
+		// must not leak connections/goroutines.
+		_ = rdb.Close()
 		return nil, err
 	}
 	return &Queue{rdb: rdb, secret: secret}, nil
