@@ -45,10 +45,10 @@ dashboard. `make stop` tears everything down.
 | Redis | Not started | Sessions, queue, rate-limit |
 | Use when | Day-to-day coding, tight feedback loop | Auth flows, Redis features, container parity, OIDC ceremony |
 
-Spend most of your time in `start-dev`. In `DEV_MODE=true`, ingestion runs
-against a fake AWS provider instead of real AWS calls — pick a scenario with
-`DEV_SCENARIO` (`startup` default, `enterprise` for a realistic multi-service
-mix, `all-zombies`/`no-zombies` for testing dismiss/empty-state flows).
+Spend most of your time in `start-dev`. Both modes use real AWS Cost Explorer
+and CloudWatch data; run `make seed` for persistent dummy zombies, resources
+and trend snapshots. (The fake provider under
+`services/ingestion/internal/provider/fake` is used by tests only.)
 
 ## Code conventions
 
