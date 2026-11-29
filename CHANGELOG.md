@@ -25,6 +25,15 @@ Each version section uses these subheadings, in this order, omitting empty ones:
 
 ## [Unreleased]
 
+## [0.3.0-alpha.7] — 2026-11-29
+
+### Fixed
+
+- Login: password managers (e.g. Bitwarden) no longer wipe the autofilled
+  password. Autofill re-announces the same email value, which used to reset
+  the form, unmount the password field and re-run SSO discovery in a loop;
+  repeats of an already-resolved email are now ignored (#110).
+
 ## [0.3.0-alpha.6] — 2026-11-28
 
 ### Added
@@ -1016,6 +1025,7 @@ Reconstruct the full Phase 1 history via
 `git log 0.1.0-alpha.1 --no-merges` once the tag is fetched.
 
 [Unreleased]: https://github.com/axiaops-io/axiaops/compare/0.3.0-alpha.1...main
+[0.3.0-alpha.7]: https://github.com/axiaops-io/axiaops/tree/0.3.0-alpha.7
 [0.3.0-alpha.6]: https://github.com/axiaops-io/axiaops/tree/0.3.0-alpha.6
 [0.3.0-alpha.5]: https://github.com/axiaops-io/axiaops/tree/0.3.0-alpha.5
 [0.3.0-alpha.4]: https://github.com/axiaops-io/axiaops/tree/0.3.0-alpha.4

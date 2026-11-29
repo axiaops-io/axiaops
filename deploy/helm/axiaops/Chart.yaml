@@ -6,5 +6,5 @@ description: >-
   (see postgres.existingSecret in values.yaml) rather than a
   chart-bundled database.
 type: application
-version: 0.3.12
-appVersion: "0.3.0-alpha.6"
+version: 0.3.13
+appVersion: "0.3.0-alpha.7"
