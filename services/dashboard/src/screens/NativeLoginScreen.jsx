@@ -71,6 +71,11 @@ export default function NativeLoginScreen({ onSubmit, loading, error }) {
   // Bumped on every state change that should invalidate prior calls:
   // input edits, blur-triggered re-runs, and the runDiscover entry itself.
   const reqGenRef = useRef(0);
+  // The trimmed email the password field was last revealed for. Password
+  // managers (Bitwarden etc.) re-fire change/blur events with the SAME value
+  // while autofilling; without this guard each one tore the password field
+  // down and re-ran discovery, wiping the freshly filled password in a loop.
+  const revealedForEmailRef = useRef('');
 
   function runDiscover(value) {
     const trimmed = value.trim();
@@ -79,7 +84,12 @@ export default function NativeLoginScreen({ onSubmit, loading, error }) {
       // stale 'password' or 'sso' phase from an earlier successful lookup
       // doesn't survive an empty-email blur.
       reqGenRef.current += 1; // invalidate any in-flight response
+      revealedForEmailRef.current = '';
       setPhase('email');
+      return;
+    }
+    if (revealedForEmailRef.current === trimmed) {
+      // Already resolved for this exact email — nothing to re-check.
       return;
     }
     const myGen = ++reqGenRef.current;
@@ -92,6 +102,7 @@ export default function NativeLoginScreen({ onSubmit, loading, error }) {
           setPhase('sso');
           window.location.assign(res.redirect_url);
         } else {
+          revealedForEmailRef.current = trimmed;
           setPhase('password');
         }
       })
@@ -99,6 +110,7 @@ export default function NativeLoginScreen({ onSubmit, loading, error }) {
         if (myGen !== reqGenRef.current) return;
         // Discover transport failure — reveal password so a flaky lookup
         // never blocks login.
+        revealedForEmailRef.current = trimmed;
         setPhase('password');
       });
   }
@@ -106,6 +118,12 @@ export default function NativeLoginScreen({ onSubmit, loading, error }) {
   function handleEmailChange(e) {
     const value = e.target.value;
     setEmail(value);
+    if (value.trim() === revealedForEmailRef.current) {
+      // Same email re-announced (autofill) — keep the password field mounted.
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      return;
+    }
+    revealedForEmailRef.current = '';
     // Any keystroke invalidates an in-flight discover so its late response
     // can't clobber a fresh edit.
     reqGenRef.current += 1;
