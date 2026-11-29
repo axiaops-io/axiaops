@@ -407,6 +407,7 @@ axiaops/
 | File | Description |
 |------|-------------|
 | [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) | Native auth, roles/permissions, password breach screening, the runtime DB role |
+| [docs/STABILITY.md](docs/STABILITY.md) | What is stable from 1.0 (API, Helm values, config, upgrades), deprecation policy, support window |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Connecting an AWS account, Slack/Teams/Email notification channels |
 | [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) | Prometheus metrics, structured logging, AWS-scan error handling/resilience |
 | [docs/TESTING.md](docs/TESTING.md) | Unit/integration/e2e/AWS testing architecture |

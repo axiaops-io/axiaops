@@ -337,6 +337,9 @@ without notice), `-beta.N` (early-adopter cuts, breaking changes called out in t
 CHANGELOG), `-rc.N` (no new features, only fixes), no suffix = a stable cut promised
 to users. **`1.0.0` is reserved** for GA — don't burn it on a routine bump.
 
+What is covered by the 1.0 compatibility promise, and how deprecation works, is
+in [`STABILITY.md`](STABILITY.md).
+
 **Pre-1.0** (current): while `MAJOR` is `0`, semver §4 gives latitude, used with
 discipline — `0.Y.0` for substantive feature work or non-strictly-additive
 migrations, `0.Y.Z` for fixes/additive changes within the line. Only the latest

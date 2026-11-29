@@ -11,8 +11,8 @@ AxiaOps is pre-1.0. Only the latest `0.Y.x` line receives security fixes —
 see [`docs/DEVELOPER_GUIDE.md` § 8](docs/DEVELOPER_GUIDE.md) for the full
 versioning policy. There is no long-term support for older `0.Y` lines.
 
-Once `1.0.0` ships, this section will be updated with a real support
-window.
+From `1.0.0` the support window is defined in
+[`docs/STABILITY.md` § 5](docs/STABILITY.md#5-support-window).
 
 ## Reporting a vulnerability
 
